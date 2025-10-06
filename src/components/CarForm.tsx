@@ -10,12 +10,14 @@ import {
   InputLabel,
   Slider,
   Typography,
-  Chip,
-  OutlinedInput,
   Alert,
   Paper,
   Grid,
   FormHelperText,
+  FormControlLabel,
+  Checkbox,
+  FormGroup,
+  FormLabel,
 } from "@mui/material";
 import { DirectionsCar, AttachMoney } from "@mui/icons-material";
 import {
@@ -80,22 +82,22 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
   const validateForm = (): boolean => {
     const newErrors: Errors = {};
 
-    if (!formData.carMake) newErrors.carMake = "Selecione a marca";
-    if (!formData.carModel) newErrors.carModel = "Selecione o modelo";
-    if (!formData.fuelType) newErrors.fuelType = "Selecione o combustível";
+    if (!formData.carMake) newErrors.carMake = "Please select a make";
+    if (!formData.carModel) newErrors.carModel = "Please select a model";
+    if (!formData.fuelType) newErrors.fuelType = "Please select fuel type";
     if (!formData.transmission)
-      newErrors.transmission = "Selecione a transmissão";
-    if (!formData.color) newErrors.color = "Selecione a cor";
+      newErrors.transmission = "Please select transmission";
+    if (!formData.color) newErrors.color = "Please select a color";
 
     if (formData.year < YEAR_RANGE.min || formData.year > YEAR_RANGE.max) {
-      newErrors.year = `Ano deve estar entre ${YEAR_RANGE.min} e ${YEAR_RANGE.max}`;
+      newErrors.year = `Year must be between ${YEAR_RANGE.min} and ${YEAR_RANGE.max}`;
     }
 
     if (
       formData.mileage < MILEAGE_RANGE.min ||
       formData.mileage > MILEAGE_RANGE.max
     ) {
-      newErrors.mileage = `Quilometragem deve estar entre ${MILEAGE_RANGE.min.toLocaleString()} e ${MILEAGE_RANGE.max.toLocaleString()}`;
+      newErrors.mileage = `Mileage must be between ${MILEAGE_RANGE.min.toLocaleString()} and ${MILEAGE_RANGE.max.toLocaleString()}`;
     }
 
     setErrors(newErrors);
@@ -120,12 +122,19 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
     }
   };
 
+  const handleFeatureToggle = (feature: string) => {
+    const newFeatures = formData.features.includes(feature)
+      ? formData.features.filter((f) => f !== feature)
+      : [...formData.features, feature];
+    handleChange("features", newFeatures);
+  };
+
   return (
     <Paper elevation={3} sx={{ p: 4, maxWidth: 800, mx: "auto" }}>
       <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
         <DirectionsCar sx={{ fontSize: 40, mr: 2, color: "primary.main" }} />
         <Typography variant="h4" component="h1">
-          Avaliação de Veículo
+          Vehicle Valuation
         </Typography>
       </Box>
 
@@ -137,7 +146,7 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
 
       <form onSubmit={handleSubmit}>
         <Grid container spacing={3}>
-          {/* Marca e Modelo */}
+          {/* Make and Model */}
           <Grid item xs={12} sm={6}>
             <Autocomplete
               options={CAR_MAKES}
@@ -146,7 +155,7 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Marca *"
+                  label="Make *"
                   error={!!errors.carMake}
                   helperText={errors.carMake}
                 />
@@ -163,17 +172,17 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label="Modelo *"
+                  label="Model *"
                   error={!!errors.carModel}
-                  helperText={errors.carModel || "Selecione a marca primeiro"}
+                  helperText={errors.carModel || "Select make first"}
                 />
               )}
             />
           </Grid>
 
-          {/* Ano */}
+          {/* Year */}
           <Grid item xs={12}>
-            <Typography gutterBottom>Ano: {formData.year}</Typography>
+            <Typography gutterBottom>Year: {formData.year}</Typography>
             <Slider
               value={formData.year}
               onChange={(_, value) => handleChange("year", value as number)}
@@ -190,10 +199,10 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
             )}
           </Grid>
 
-          {/* Quilometragem */}
+          {/* Mileage */}
           <Grid item xs={12}>
             <Typography gutterBottom>
-              Quilometragem: {formData.mileage.toLocaleString()} km
+              Mileage: {formData.mileage.toLocaleString()} km
             </Typography>
             <Slider
               value={formData.mileage}
@@ -219,13 +228,13 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
             )}
           </Grid>
 
-          {/* Combustível e Transmissão */}
+          {/* Fuel Type and Transmission */}
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth error={!!errors.fuelType}>
-              <InputLabel>Combustível *</InputLabel>
+              <InputLabel>Fuel Type *</InputLabel>
               <Select
                 value={formData.fuelType}
-                label="Combustível *"
+                label="Fuel Type *"
                 onChange={(e) => handleChange("fuelType", e.target.value)}
               >
                 {FUEL_TYPES.map((type) => (
@@ -242,10 +251,10 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
 
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth error={!!errors.transmission}>
-              <InputLabel>Transmissão *</InputLabel>
+              <InputLabel>Transmission *</InputLabel>
               <Select
                 value={formData.transmission}
-                label="Transmissão *"
+                label="Transmission *"
                 onChange={(e) => handleChange("transmission", e.target.value)}
               >
                 {TRANSMISSIONS.map((type) => (
@@ -260,13 +269,13 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
             </FormControl>
           </Grid>
 
-          {/* Cor e Acidente */}
+          {/* Color and Accident History */}
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth error={!!errors.color}>
-              <InputLabel>Cor *</InputLabel>
+              <InputLabel>Color *</InputLabel>
               <Select
                 value={formData.color}
-                label="Cor *"
+                label="Color *"
                 onChange={(e) => handleChange("color", e.target.value)}
               >
                 {COLORS.map((color) => (
@@ -281,10 +290,10 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
 
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth>
-              <InputLabel>Histórico de Acidentes</InputLabel>
+              <InputLabel>Accident History</InputLabel>
               <Select
                 value={formData.accident}
-                label="Histórico de Acidentes"
+                label="Accident History"
                 onChange={(e) => handleChange("accident", e.target.value)}
               >
                 {ACCIDENT_OPTIONS.map((option) => (
@@ -296,29 +305,34 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
             </FormControl>
           </Grid>
 
-          {/* Features */}
+          {/* Features with Checkboxes */}
           <Grid item xs={12}>
-            <FormControl fullWidth>
-              <InputLabel>Características Adicionais</InputLabel>
-              <Select
-                multiple
-                value={formData.features}
-                onChange={(e) => handleChange("features", e.target.value)}
-                input={<OutlinedInput label="Características Adicionais" />}
-                renderValue={(selected) => (
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
-                    {selected.map((value) => (
-                      <Chip key={value} label={value} size="small" />
-                    ))}
-                  </Box>
-                )}
+            <FormControl component="fieldset" fullWidth>
+              <FormLabel component="legend" sx={{ mb: 1 }}>
+                Additional Features
+              </FormLabel>
+              <Paper
+                variant="outlined"
+                sx={{ p: 2, maxHeight: 300, overflow: "auto" }}
               >
-                {FEATURES.map((feature) => (
-                  <MenuItem key={feature} value={feature}>
-                    {feature}
-                  </MenuItem>
-                ))}
-              </Select>
+                <FormGroup>
+                  <Grid container spacing={1}>
+                    {FEATURES.map((feature) => (
+                      <Grid item xs={12} sm={6} md={4} key={feature}>
+                        <FormControlLabel
+                          control={
+                            <Checkbox
+                              checked={formData.features.includes(feature)}
+                              onChange={() => handleFeatureToggle(feature)}
+                            />
+                          }
+                          label={feature}
+                        />
+                      </Grid>
+                    ))}
+                  </Grid>
+                </FormGroup>
+              </Paper>
             </FormControl>
           </Grid>
 
@@ -333,7 +347,7 @@ export default function CarForm({ onSubmit, loading, error }: CarFormProps) {
               startIcon={<AttachMoney />}
               sx={{ py: 1.5, fontSize: "1.1rem" }}
             >
-              {loading ? "Calculando..." : "Calcular Preço"}
+              {loading ? "Calculating..." : "Calculate Price"}
             </Button>
           </Grid>
         </Grid>
