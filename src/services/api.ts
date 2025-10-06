@@ -1,114 +1,62 @@
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
-interface ApiErrorData {
-  detail?: string;
-  [key: string]: unknown;
-}
-
-export class ApiError extends Error {
-  status: number;
-  data: ApiErrorData;
-
-  constructor(message: string, status: number, data?: ApiErrorData) {
-    super(message);
-    this.status = status;
-    this.data = data || {};
-    this.name = "ApiError";
-  }
-}
-
-interface CarData {
-  carMake: string;
-  carModel: string;
-  year: string | number;
-  mileage: string | number;
-  fuelType: string;
+export interface CarPredictionRequest {
+  car_model: string;
+  year: number;
+  mileage: number;
+  fuel_type: string;
   transmission: string;
   color: string;
   accident: string;
-  features: string[];
+  options_features: string;
 }
 
-interface PredictionResponse {
-  prediction?: number;
-  price?: number;
-  [key: string]: unknown;
+export interface PredictionResponse {
+  predicted_price: number;
+  model_confidence: string;
+  model_type: string;
 }
 
-interface HealthResponse {
+export interface HealthResponse {
   status: string;
   model_loaded: boolean;
+  model_type: string;
 }
 
-interface ModelInfoResponse {
-  [key: string]: unknown;
+export interface ModelInfo {
+  model_type: string;
+  pipeline_steps: string[];
+  features_required: string[];
+  note: string;
 }
 
 export const api = {
-  async predictCarPrice(carData: CarData): Promise<PredictionResponse> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/predict`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          car_model: `${carData.carMake} ${carData.carModel}`,
-          year: parseInt(carData.year.toString()),
-          mileage: parseFloat(carData.mileage.toString()),
-          fuel_type: carData.fuelType,
-          transmission: carData.transmission,
-          color: carData.color,
-          accident: carData.accident,
-          options_features: carData.features.join(", "),
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData: ApiErrorData = await response.json().catch(() => ({}));
-        throw new ApiError(
-          errorData.detail || "Erro ao fazer predição",
-          response.status,
-          errorData,
-        );
-      }
-
-      return (await response.json()) as PredictionResponse;
-    } catch (error) {
-      if (error instanceof ApiError) {
-        throw error;
-      }
-      const errorData: ApiErrorData = {
-        detail:
-          error instanceof Error ? error.message : "Unknown error occurred",
-      };
-      throw new ApiError("Erro de conexão com o servidor", 0, errorData);
-    }
-  },
-
   async checkHealth(): Promise<HealthResponse> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/health`);
-      return (await response.json()) as HealthResponse;
-    } catch (error) {
-      const errorData: ApiErrorData = {
-        detail:
-          error instanceof Error ? error.message : "Unknown error occurred",
-      };
-      throw new ApiError("Erro ao buscar informações do modelo", 0, errorData);
-    }
+    const response = await fetch(`${API_BASE_URL}/health`);
+    if (!response.ok) throw new Error("API não disponível");
+    return response.json();
   },
 
-  async getModelInfo(): Promise<ModelInfoResponse> {
-    try {
-      const response = await fetch(`${API_BASE_URL}/info`);
-      return (await response.json()) as ModelInfoResponse;
-    } catch (error) {
-      const errorData: ApiErrorData = {
-        detail:
-          error instanceof Error ? error.message : "Unknown error occurred",
-      };
-      throw new ApiError("Erro ao buscar informações do modelo", 0, errorData);
+  async getModelInfo(): Promise<ModelInfo> {
+    const response = await fetch(`${API_BASE_URL}/info`);
+    if (!response.ok) throw new Error("Erro ao obter info do modelo");
+    return response.json();
+  },
+
+  async predictCarPrice(
+    data: CarPredictionRequest,
+  ): Promise<PredictionResponse> {
+    const response = await fetch(`${API_BASE_URL}/predict`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || "Erro na predição");
     }
+
+    return response.json();
   },
 };

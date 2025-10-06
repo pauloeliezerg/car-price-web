@@ -1,3 +1,10 @@
+export interface ModelInfo {
+  model_type: string;
+  pipeline_steps: string[];
+  features_required: string[];
+  note: string;
+}
+
 export interface FormData {
   carMake: string;
   carModel: string;
@@ -11,12 +18,13 @@ export interface FormData {
 }
 
 export interface PredictionResponse {
-  predicted_price?: number;
+  predicted_price: number;
   model_confidence: string;
+  model_type: string;
 }
 
 export interface HealthResponse {
   status: string;
   model_loaded: boolean;
-  model_version?: string;
+  model_type: string;
 }

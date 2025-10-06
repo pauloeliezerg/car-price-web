@@ -13,7 +13,12 @@ import CarForm from "./components/CarForm";
 import PredictionResult from "./components/PredictionResult";
 import { api } from "./services/api";
 
-import type { FormData, PredictionResponse, HealthResponse } from "./types/car";
+import type {
+  FormData,
+  PredictionResponse,
+  HealthResponse,
+  ModelInfo,
+} from "./types/car";
 
 const theme = createTheme({
   palette: {
@@ -31,6 +36,7 @@ const theme = createTheme({
 });
 
 function App() {
+  const [modelInfo, setModelInfo] = useState<ModelInfo | null>(null);
   const [prediction, setPrediction] = useState<PredictionResponse | null>(null);
   const [carData, setCarData] = useState<FormData | null>(null);
   const [loading, setLoading] = useState(false);
@@ -47,6 +53,7 @@ function App() {
 
   useEffect(() => {
     checkApiHealth();
+    loadModelInfo();
   }, []);
 
   const checkApiHealth = async () => {
@@ -69,14 +76,29 @@ function App() {
     }
   };
 
+  const loadModelInfo = async () => {
+    try {
+      const info = await api.getModelInfo();
+      setModelInfo(info);
+    } catch (err) {
+      console.error("Erro ao carregar info do modelo:", err);
+    }
+  };
+
   const handleSubmit = async (formData: FormData) => {
     setLoading(true);
     setPrediction(null);
 
     try {
       const apiData = {
-        ...formData,
+        car_model: formData.carModel,
+        year: formData.year,
+        mileage: formData.mileage,
+        fuel_type: formData.fuelType,
+        transmission: formData.transmission,
+        color: formData.color,
         accident: formData.accident,
+        options_features: formData.features.join(", "),
       };
 
       const result = await api.predictCarPrice(apiData);
@@ -85,6 +107,7 @@ function App() {
         throw new Error("Resposta da API inválida");
       }
 
+      // CORRIGIR AQUI - incluir model_type
       const predictionResult: PredictionResponse = {
         predicted_price:
           typeof result.predicted_price === "number"
@@ -93,7 +116,12 @@ function App() {
         model_confidence:
           typeof result.model_confidence === "string"
             ? result.model_confidence
-            : "Alta (R² = 0.84)",
+            : "Alta",
+        // ADICIONE ESTE CAMPO
+        model_type:
+          typeof result.model_type === "string"
+            ? result.model_type
+            : "Desconhecido",
       };
 
       setPrediction(predictionResult);
@@ -136,6 +164,13 @@ function App() {
             </Alert>
           )}
 
+          {modelInfo && (
+            <Alert severity="info" sx={{ mb: 3 }}>
+              Modelo carregado: <strong>{modelInfo.model_type}</strong>
+              {modelInfo.note && ` - ${modelInfo.note}`}
+            </Alert>
+          )}
+
           <CarForm
             onSubmit={handleSubmit}
             loading={loading}
@@ -153,6 +188,7 @@ function App() {
               prediction={{
                 predicted_price: prediction.predicted_price ?? 0,
                 model_confidence: prediction.model_confidence,
+                model_type: prediction.model_type, // ADICIONE AQUI
               }}
               carData={carData}
             />

@@ -1,5 +1,6 @@
+// src/components/PredictionResult.tsx
 import { Paper, Typography, Box, Chip, Divider } from "@mui/material";
-import { CheckCircle, TrendingUp } from "@mui/icons-material";
+import { CheckCircle, TrendingUp, Memory } from "@mui/icons-material";
 
 interface CarData {
   carMake: string;
@@ -15,6 +16,7 @@ interface CarData {
 interface Prediction {
   predicted_price: number;
   model_confidence: string;
+  model_type: string; // ADICIONE AQUI
 }
 
 interface PredictionResultProps {
@@ -78,17 +80,38 @@ export default function PredictionResult({
         >
           {formatPrice(prediction.predicted_price)}
         </Typography>
-        <Chip
-          icon={<TrendingUp />}
-          label={`Confiança: ${prediction.model_confidence}`}
+
+        {/* ADICIONE OS CHIPS AQUI */}
+        <Box
           sx={{
-            bgcolor: "rgba(255,255,255,0.2)",
-            color: "white",
-            fontWeight: "bold",
+            display: "flex",
+            gap: 1,
+            justifyContent: "center",
+            flexWrap: "wrap",
           }}
-        />
+        >
+          <Chip
+            icon={<TrendingUp />}
+            label={`Confiança: ${prediction.model_confidence}`}
+            sx={{
+              bgcolor: "rgba(255,255,255,0.2)",
+              color: "white",
+              fontWeight: "bold",
+            }}
+          />
+          <Chip
+            icon={<Memory />}
+            label={`Modelo: ${prediction.model_type}`}
+            sx={{
+              bgcolor: "rgba(255,255,255,0.3)",
+              color: "white",
+              fontWeight: "bold",
+            }}
+          />
+        </Box>
       </Box>
 
+      {/* Resto do componente permanece igual */}
       <Divider sx={{ bgcolor: "rgba(255,255,255,0.3)", my: 3 }} />
 
       <Box>
